@@ -28,7 +28,7 @@ import calc
 import nlp
 import store
 
-APP_VERSION = "1.1.0"
+APP_VERSION = "1.1.1"
 AUTH_TOKEN = (os.environ.get("GARAGE_TOKEN") or "").strip()
 UI_DIR = store.UI_DIR
 SESSION_COOKIE = store.SESSION_COOKIE

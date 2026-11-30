@@ -13,6 +13,22 @@ ETC_DIR="${TRIM_PKGETC:-$APP_ROOT/etc}"
 CONF_FILE="$ETC_DIR/garage.conf"
 UI_CONF="$APPDEST/ui/config"
 
+fail() {
+    echo "$1" >&2
+    if [ -n "${TRIM_TEMP_LOGFILE:-}" ]; then
+        printf '%s\n' "$1" > "$TRIM_TEMP_LOGFILE" 2>/dev/null || true
+    fi
+    exit 1
+}
+
+# 数据目录只能在安装文件后的回调阶段创建：install_init 阶段应用用户尚未获得授权。
+mkdir -p "$VAR_DIR" "$ETC_DIR" \
+    || fail "无法创建数据目录：$VAR_DIR（请确认存储空间可写，或删除旧安装残留目录后重试）"
+[ -d "$VAR_DIR" ] && [ -w "$VAR_DIR" ] \
+    || fail "数据目录不可写：$VAR_DIR（如为旧安装残留，请删除该目录后重试）"
+[ -d "$ETC_DIR" ] && [ -w "$ETC_DIR" ] \
+    || fail "配置目录不可写：$ETC_DIR"
+
 PY=""
 for candidate in /var/apps/python312/target/bin/python3 /usr/bin/python3 /usr/local/bin/python3; do
     if [ -x "$candidate" ]; then
@@ -24,8 +40,6 @@ done
 if [ -z "$PY" ]; then
     printf 'warn: 未找到 python3，跳过数据库与账号初始化（服务首次启动时会以默认账号 admin/garage123 初始化）\n' >>"$VAR_DIR/install.log"
 fi
-
-mkdir -p "$VAR_DIR" "$ETC_DIR" 2>/dev/null || true
 
 # 端口：向导值 > 环境变量 > 默认 8787
 PORT="${wizard_port:-${TRIM_SERVICE_PORT:-8787}}"

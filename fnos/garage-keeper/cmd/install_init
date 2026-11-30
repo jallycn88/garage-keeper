@@ -6,8 +6,10 @@ export PATH="/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:${PATH
 
 CMD_DIR="$(cd "$(dirname "$0")" >/dev/null 2>&1 && pwd)"
 APP_ROOT="$(dirname "$CMD_DIR")"
-VAR_DIR="${TRIM_PKGVAR:-$APP_ROOT/var}"
-ETC_DIR="${TRIM_PKGETC:-$APP_ROOT/etc}"
+
+# 注意：install_init 在安装文件前执行，此时应用专用用户对 @appdata 的授权尚未就绪。
+# 数据目录（$TRIM_PKGVAR）与配置目录（$TRIM_PKGETC）统一在 install_callback 中创建，
+# 本脚本只做运行时环境预检，避免全新安装时因 mkdir 失败而中止。
 
 fail() {
     echo "$1" >&2
@@ -31,7 +33,5 @@ fi
 
 "$PY" -c 'import sys, sqlite3; sys.exit(0 if sys.version_info >= (3, 7) else 1)' >/dev/null 2>&1 \
     || fail "Python 版本过低（需要 3.7 及以上）或缺少 sqlite3 模块。"
-
-mkdir -p "$VAR_DIR" "$ETC_DIR" || fail "无法创建数据目录：$VAR_DIR"
 
 exit 0
